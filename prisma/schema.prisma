@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.db"
+}
+
+model Session {
+  id              String        @id @default(uuid())
+  tableId         String
+  status          SessionStatus @default(OPEN)
+  paymentEnabled  Boolean       @default(true)
+  expiresAt       DateTime
+  remainingAmount Int           @default(0)
+  orders          Order[]
+  payments        Payment[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  @@index([tableId, status])
+}
+
+model Order {
+  id        String   @id @default(uuid())
+  sessionId String
+  items     Json
+  status    OrderStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  Session   Session  @relation(fields: [sessionId], references: [id])
+}
+
+model Payment {
+  id             String   @id @default(uuid())
+  sessionId      String
+  providerRef    String
+  amount         Int
+  status         PaymentStatus
+  method         PaymentMethod
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+  Session        Session  @relation(fields: [sessionId], references: [id])
+}
+
+enum SessionStatus {
+  OPEN
+  PAYING
+  CLOSED
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum PaymentMethod {
+  CARD
+  CASH
+  QR
+}
+
+enum PaymentStatus {
+  SUCCESS
+  FAILED
+  PENDING
+  REFUNDED
+}
